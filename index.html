@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Radar Allarmi</title>
+<meta name="description" content="Radar allarmi infrastrutture (IT/EN) + protocolli di emergenza domestica offline.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Radar">
+<link rel="manifest" id="manifestLink" href="data:application/manifest+json,{}">
+<link rel="icon" id="favLink" href="data:,">
+<link rel="apple-touch-icon" id="appleIcon" href="data:,">
+<style>
+:root{
+  --bg:#000;--panel:#0e1013;--panel2:#16191e;--line:#262b33;--txt:#f3f5f7;--mut:#9aa4b2;
+  --red:#ff4545;--yel:#ffd21f;--grn:#2fe66d;--blu:#4db3ff;--acc:#4db3ff;
+  --r:14px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding-top:var(--safe-t);padding-bottom:calc(72px + var(--safe-b))}
+a{color:var(--blu)}
+button,input,select,textarea{font:inherit;color:inherit}
+header.top{position:sticky;top:0;z-index:5;background:rgba(0,0,0,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
+header.top h1{font-size:17px;margin:0;letter-spacing:.3px;flex:1}
+.net{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+.net.off{color:#000;background:var(--yel);border-color:var(--yel);font-weight:700}
+main{max-width:720px;margin:0 auto;padding:12px}
+.view{display:none}.view.on{display:block}
+.banner{background:#2a2300;border:1px solid var(--yel);color:var(--yel);padding:10px 12px;border-radius:var(--r);margin-bottom:12px;font-size:14px;display:none}
+.banner.show{display:block}
+
+/* Semaforo */
+.status{display:flex;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px}
+.light{width:96px;flex:0 0 96px;background:#050607;border:2px solid #222;border-radius:24px;padding:8px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.lamp{width:60px;height:60px;border-radius:50%;background:#1a1d22;transition:all .3s}
+.lamp.r.on{background:var(--red);box-shadow:0 0 28px var(--red)}
+.lamp.y.on{background:var(--yel);box-shadow:0 0 28px var(--yel)}
+.lamp.g.on{background:var(--grn);box-shadow:0 0 28px var(--grn)}
+.sinfo{flex:1;min-width:0}
+.slabel{font-size:26px;font-weight:800;line-height:1.1}
+.slabel.r{color:var(--red)}.slabel.y{color:var(--yel)}.slabel.g{color:var(--grn)}
+.sdesc{color:var(--mut);font-size:14px;margin:6px 0 10px}
+.counts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.cnt{font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;background:var(--panel2)}
+.btn{background:var(--acc);color:#001321;border:0;border-radius:12px;padding:12px 16px;font-weight:800;cursor:pointer;min-height:46px}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{opacity:.6}
+.btn.sec{background:var(--panel2);color:var(--txt);border:1px solid var(--line);font-weight:600}
+.btn.dan{background:#3a0d0d;color:#ffb3b3;border:1px solid #6b1c1c;font-weight:600}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px;border-radius:10px}
+.last{font-size:12px;color:var(--mut);margin-top:8px}
+
+/* Filtri */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:8px 14px;font-size:14px;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--txt);color:#000;border-color:var(--txt);font-weight:700}
+.search{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+
+/* Card notizie */
+.item{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--blu);border-radius:var(--r);padding:12px;margin-bottom:10px}
+.item.CRITICO{border-left-color:var(--red)}
+.item.ATTENZIONE{border-left-color:var(--yel)}
+.item.INFORMATIVO{border-left-color:var(--grn)}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.b{font-size:11px;font-weight:800;letter-spacing:.3px;padding:2px 7px;border-radius:6px;background:var(--panel2);color:var(--mut)}
+.b.CRITICO{background:var(--red);color:#000}
+.b.ATTENZIONE{background:var(--yel);color:#000}
+.b.INFORMATIVO{background:#0d3d22;color:var(--grn)}
+.b.star{background:#14304a;color:var(--blu)}
+.item h3{font-size:16px;margin:0 0 4px;line-height:1.3}
+.item h3 a{color:var(--txt);text-decoration:none}
+.meta{font-size:12px;color:var(--mut)}
+.snip{font-size:14px;color:#c9d1db;margin-top:6px}
+.empty{color:var(--mut);text-align:center;padding:30px 10px}
+.b.new{background:var(--blu);color:#001321}
+.ia{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.shr{background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-width:40px;height:36px;cursor:pointer;font-size:16px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.stale{color:var(--yel);font-weight:700}
+.hint{background:#0c1f30;border:1px solid #1d4567;color:#cfe8ff;border-radius:var(--r);padding:12px;margin-bottom:12px;font-size:14px;display:none}
+.hint.show{display:block}
+
+/* Protocolli */
+details.sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px;overflow:hidden}
+details.sec>summary{list-style:none;padding:16px;font-weight:800;font-size:17px;cursor:pointer;display:flex;align-items:center;gap:10px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"▾";margin-left:auto;color:var(--mut);transition:transform .2s}
+details.sec[open]>summary::after{transform:rotate(180deg)}
+.secbody{padding:0 16px 16px}
+.warn{background:#2b0b0b;border:1px solid #7a1f1f;color:#ffd0d0;border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+.note{background:#0c1f30;border:1px solid #1d4567;color:#cfe8ff;border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.ck:last-child{border-bottom:0}
+.ck input{width:24px;height:24px;flex:0 0 24px;accent-color:var(--grn);margin-top:1px}
+.ck span{font-size:15px}
+.ck input:checked+span{color:var(--mut);text-decoration:line-through}
+h4{margin:16px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut)}
+.steps{display:flex;flex-direction:column;gap:0}
+.step{display:flex;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.step .n{flex:0 0 44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#000}
+.step h5{margin:0 0 4px;font-size:16px}
+.step p,.step li{font-size:14px;margin:0;color:#d5dbe3}
+.step ul{margin:4px 0 0;padding-left:18px}
+.arrow{text-align:center;color:var(--mut);font-size:22px;line-height:1;padding:4px 0}
+.row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+.row input{flex:1;min-width:0}
+input.f,textarea.f,select.f{background:#000;border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+textarea.f{min-height:90px;resize:vertical}
+.x{background:transparent;border:1px solid var(--line);border-radius:10px;width:40px;height:40px;flex:0 0 40px;color:var(--mut);cursor:pointer}
+.call{flex:0 0 auto;text-decoration:none;background:#0d3d22;color:var(--grn);border-radius:10px;padding:9px 12px;font-weight:800}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 8px}
+.small{font-size:13px;color:var(--mut)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tag{background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:5px 6px 5px 12px;font-size:14px;display:flex;gap:6px;align-items:center}
+.tag button{background:none;border:0;color:var(--mut);font-size:16px;cursor:pointer;padding:0 6px}
+.feed{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.feed:last-child{border-bottom:0}
+.feed .fi{flex:1;min-width:0}
+.feed .fn{font-size:14px;font-weight:600}
+.feed .fu{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#444;margin-right:5px}
+.dot.ok{background:var(--grn)}.dot.err{background:var(--red)}
+.sw{width:44px;height:26px;accent-color:var(--grn)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* Bottom nav */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(8,9,11,.96);border-top:1px solid var(--line);display:flex;padding-bottom:var(--safe-b)}
+nav.tabs button{flex:1;background:none;border:0;color:var(--mut);padding:9px 4px 10px;font-size:11px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button .ic{font-size:22px;line-height:1}
+nav.tabs button.on{color:var(--txt)}
+nav.tabs button.on .ic{filter:drop-shadow(0 0 6px var(--acc))}
+.toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:var(--txt);color:#000;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:9;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (min-width:600px){.light{width:110px;flex-basis:110px}.lamp{width:70px;height:70px}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>📡 Radar Allarmi</h1>
+  <span class="net" id="net">online</span>
+</header>
+
+<main>
+<!-- ============ VISTA RADAR ============ -->
+<section class="view on" id="v-radar">
+  <div class="banner" id="offBanner"></div>
+  <div class="hint" id="installHint"></div>
+
+  <div class="status">
+    <div class="light" aria-hidden="true">
+      <div class="lamp r" id="lr"></div><div class="lamp y" id="ly"></div><div class="lamp g" id="lg"></div>
+    </div>
+    <div class="sinfo">
+      <div class="slabel" id="slabel">—</div>
+      <div class="sdesc" id="sdesc">Nessun dato ancora. Premi “Aggiorna Ora”.</div>
+      <div class="counts" id="counts"></div>
+      <div class="btns"><button class="btn" id="btnRefresh">⟳ Aggiorna Ora</button><button class="btn sec" id="btnShare" aria-label="Condividi stato">📤</button></div>
+      <div class="last" id="lastCheck">Ultimo controllo: mai</div>
+    </div>
+  </div>
+
+  <div class="chips" id="chips">
+    <button class="chip on" data-f="all">Tutti</button>
+    <button class="chip" data-f="crit">🔴 Solo Critici</button>
+    <button class="chip" data-f="ita">🇮🇹 Solo Italia</button>
+    <button class="chip" data-f="energia">⚡ Energia</button>
+    <button class="chip" data-f="acqua">💧 Acqua</button>
+    <button class="chip" data-f="trasporti">🚆 Trasporti</button>
+    <button class="chip" data-f="cyber">🛡️ Cyber</button>
+    <button class="chip" data-f="sisma">🌋 Sisma/Meteo</button>
+    <button class="chip" data-f="star">⭐ Mie parole</button>
+  </div>
+  <input class="search" id="q" type="search" placeholder="Cerca nelle notizie…" autocomplete="off">
+  <div id="list"></div>
+  <p class="small" style="text-align:center;margin:18px 0 6px">Aggregatore informativo non ufficiale. In emergenza segui i canali ufficiali (IT-alert, Protezione Civile, 112).</p>
+</section>
+
+<!-- ============ VISTA PROTOCOLLI ============ -->
+<section class="view" id="v-proto">
+  <div class="note">✅ Questa scheda funziona sempre, anche senza rete. Spunte e rubrica restano salvate sul telefono.</div>
+
+  <details class="sec" open>
+    <summary>☀️ Checklist Fotovoltaico &amp; Inverter</summary>
+    <div class="secbody">
+      <div class="warn">⚠️ <b>Sicurezza:</b> di giorno i pannelli producono tensione continua (DC) anche a rete spenta. Non aprire quadri, connettori MC4 o la scatola dell'inverter. Usa solo sezionatori e interruttori previsti dall'installatore e segui il manuale.</div>
+      <div id="ckPV"></div>
+      <button class="btn sec sm" data-reset="pv" style="margin-top:10px">↺ Azzera spunte</button>
+    </div>
+  </details>
+
+  <details class="sec">
+    <summary>💧 Potabilizzazione Acqua Pozzo (15 m)</summary>
+    <div class="secbody">
+      <div class="warn">⚠️ <b>Limiti:</b> nessuna di queste barriere elimina <b>nitrati, metalli pesanti, arsenico o pesticidi</b>. La bollitura anzi <b>concentra</b> nitrati e metalli. Un pozzo a 15 m è una falda superficiale, vulnerabile a scarichi agricoli e fognari: serve un'analisi chimica di laboratorio (ARPA/ASL o laboratorio accreditato). Per i nitrati serve un sistema specifico (es. osmosi inversa). Dopo alluvioni o con acqua torbida, colorata o maleodorante: <b>non usarla per bere</b>.</div>
+      <div class="steps">
+        <div class="step">
+          <div class="n" style="background:#c9a36b">1</div>
+          <div><h5>Pre-filtrazione meccanica</h5>
+            <ul>
+              <li>Lascia decantare 30–60 min in un contenitore pulito.</li>
+              <li>Travasa la parte limpida attraverso un panno di cotone pulito ripiegato o un filtro sedimenti (es. 20–50 µm).</li>
+              <li>Obiettivo: acqua limpida, altrimenti le barriere 2 e 3 rendono poco.</li>
+            </ul></div>
+        </div>
+        <div class="arrow">▼</div>
+        <div class="step">
+          <div class="n" style="background:#6b7280">2</div>
+          <div><h5>Carbone attivo + cartuccia 0,1 µm</h5>
+            <ul>
+              <li>Carbone attivo: riduce cloro, odori, sapori e parte dei composti organici.</li>
+              <li>Cartuccia/membrana 0,1 µm: trattiene batteri e protozoi (Giardia, Cryptosporidium).</li>
+              <li><b>Non</b> ferma in modo affidabile i virus ⇒ serve sempre la barriera 3.</li>
+              <li>Rispetta la durata delle cartucce e annota la data di installazione.</li>
+            </ul></div>
+        </div>
+        <div class="arrow">▼</div>
+        <div class="step">
+          <div class="n" style="background:var(--red)">3</div>
+          <div><h5>Disinfezione finale</h5>
+            <ul>
+              <li><b>Bollitura:</b> ebollizione vigorosa per <b>3 minuti</b> (margine prudente), poi raffredda coperta.</li>
+              <li><b>Oppure chimica:</b> candeggina semplice (ipoclorito di sodio, senza profumi né additivi). Con concentrazione 5–6%: circa <b>2 gocce per litro</b>, mescola e attendi <b>30 min</b>: deve restare un leggero odore di cloro. Se l'acqua è fredda o torbida, raddoppia la dose e ripeti l'attesa. Leggi sempre l'etichetta: concentrazioni diverse richiedono dosi diverse.</li>
+              <li>In alternativa compresse potabilizzanti (dicloroisocianurato o biossido di cloro) seguendo le istruzioni della confezione.</li>
+            </ul></div>
+        </div>
+      </div>
+      <h4>Conservazione</h4>
+      <div id="ckH2O"></div>
+      <button class="btn sec sm" data-reset="h2o" style="margin-top:10px">↺ Azzera spunte</button>
+    </div>
+  </details>
+
+  <details class="sec">
+    <summary>📞 Rubrica &amp; Frequenze di Emergenza</summary>
+    <div class="secbody">
+      <h4>Numeri utili</h4>
+      <div id="contacts"></div>
+      <button class="btn sec sm" id="addContact">＋ Aggiungi numero</button>
+
+      <h4>Punti di raccolta / aree di attesa</h4>
+      <textarea class="f" id="meeting" placeholder="Es. Area di attesa: piazza del Comune (piano comunale di protezione civile)&#10;Punto di ritrovo famiglia: casa dei nonni, via…"></textarea>
+
+      <h4>Frequenze radio AM/FM</h4>
+      <div id="radios"></div>
+      <button class="btn sec sm" id="addRadio">＋ Aggiungi frequenza</button>
+
+      <h4>Note</h4>
+      <textarea class="f" id="notes" placeholder="Codici, posizione valvole acqua/gas, interruttore generale, scorte…"></textarea>
+      <p class="small">Salvataggio automatico sul telefono.</p>
+    </div>
+  </details>
+</section>
+
+<!-- ============ VISTA IMPOSTAZIONI ============ -->
+<section class="view" id="v-set">
+  <div class="card">
+    <h2>⭐ Parole chiave personali</h2>
+    <p class="small">Marca/modello del tuo inverter, regione, provincia, comune, gestore dell'acqua… Le notizie che le contengono salgono di priorità, ricevono la stella e accendono il semaforo.</p>
+    <div class="row"><input class="f" id="kwIn" placeholder="es. Huawei SUN2000, Veneto, Treviso" autocomplete="off"><button class="btn sm" id="kwAdd">Aggiungi</button></div>
+    <div class="tags" id="kwTags"></div>
+  </div>
+
+  <div class="card">
+    <h2>📰 Feed RSS</h2>
+    <p class="small">Lettura tramite proxy CORS gratuiti: rss2json → allorigins → corsproxy.io → codetabs (in automatico, uno dopo l'altro).</p>
+    <div id="feeds"></div>
+    <h4>Aggiungi feed</h4>
+    <input class="f" id="fName" placeholder="Nome (es. Protezione Civile Regione)" style="margin-bottom:8px">
+    <input class="f" id="fUrl" placeholder="https://…/feed.xml" inputmode="url" style="margin-bottom:8px">
+    <div class="grid2" style="margin-bottom:8px">
+      <select class="f" id="fLang"><option value="it">Italiano</option><option value="en">English</option></select>
+      <select class="f" id="fArea"><option value="">Area automatica</option><option>Italia</option><option>Europa</option><option>Mondo</option></select>
+    </div>
+    <button class="btn sm" id="fAdd">＋ Aggiungi feed</button>
+    <h4>Ricerca rapida Google News</h4>
+    <div class="row"><input class="f" id="gnQ" placeholder="es. blackout Puglia"><select class="f" id="gnL" style="width:80px;flex:0 0 80px"><option value="it">IT</option><option value="en">EN</option></select></div>
+    <button class="btn sec sm" id="gnAdd">＋ Crea feed da ricerca</button>
+  </div>
+
+  <div class="card">
+    <h2>⚙️ Comportamento</h2>
+    <label class="ck"><input type="checkbox" id="optAuto"><span>Aggiorna automaticamente ogni 15 minuti mentre l'app è aperta</span></label>
+    <label class="ck"><input type="checkbox" id="optOpen"><span>Aggiorna all'apertura se i dati hanno più di 10 minuti</span></label>
+    <p class="small" id="swState"></p>
+  </div>
+
+  <div class="card">
+    <h2>💾 Backup</h2>
+    <p class="small">Esporta parole chiave, feed, rubrica e spunte in un file; importalo su un altro telefono.</p>
+    <div class="row"><button class="btn sec sm" id="exp">⬇︎ Esporta</button><label class="btn sec sm" style="display:inline-flex;align-items:center">⬆︎ Importa<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
+    <div class="row" style="margin-top:8px"><button class="btn dan sm" id="resetFeeds">Ripristina feed predefiniti</button><button class="btn dan sm" id="clearCache">Svuota cache notizie</button></div>
+  </div>
+</section>
+</main>
+
+<nav class="tabs">
+  <button class="on" data-v="radar"><span class="ic">📡</span>Radar</button>
+  <button data-v="proto"><span class="ic">🏠</span>Protocolli Casa</button>
+  <button data-v="set"><span class="ic">⚙️</span>Impostazioni</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= Utilità ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem('radar_'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('radar_'+k, JSON.stringify(v)); }catch(e){ toast('Memoria piena: impossibile salvare'); } }
+};
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const stripHtml = s => { if(!s) return ''; const d = new DOMParser().parseFromString(String(s),'text/html'); return (d.body.textContent||'').replace(/\s+/g,' ').trim(); };
+const safeUrl = u => /^https?:\/\//i.test(u||'') ? u : '#';
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2600); }
+function fmtTime(ms){ return new Date(ms).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }
+function ago(ms){
+  const m = Math.round((Date.now()-ms)/60000);
+  if(m < 1) return 'adesso'; if(m < 60) return m+' min fa';
+  const h = Math.round(m/60); if(h < 24) return h+' h fa';
+  const d = Math.round(h/24); return d===1 ? 'ieri' : d+' giorni fa';
+}
+function uid(){ return Math.random().toString(36).slice(2,9); }
+
+/* ================= Feed predefiniti ================= */
+function gnUrl(q, lang){
+  return lang==='en'
+    ? 'https://news.google.com/rss/search?q='+encodeURIComponent(q+' when:2d')+'&hl=en-US&gl=US&ceid=US:en'
+    : 'https://news.google.com/rss/search?q='+encodeURIComponent(q+' when:2d')+'&hl=it&gl=IT&ceid=IT:it';
+}
+const DEFAULT_FEEDS = [
+  {id:'csirt', name:'CSIRT Italia (ACN)', url:'https://www.acn.gov.it/portale/feedrss/-/journal/rss/20119/723192', lang:'it', area:'Italia', sector:'cyber'},
+  {id:'certagid', name:'CERT-AGID', url:'https://cert-agid.gov.it/feed/', lang:'it', area:'Italia', sector:'cyber'},
+  {id:'ingv', name:'INGV Terremoti Italia (M≥2.5, 3 gg)', type:'ingv', url:'https://webservices.ingv.it/fdsnws/event/1/query', lang:'it', area:'Italia', sector:'sisma'},
+  {id:'gn-pc', name:'News IT · Protezione Civile / allerte', url:gnUrl('"protezione civile" allerta OR "allerta rossa" OR "allerta arancione"','it'), lang:'it', area:'Italia'},
+  {id:'gn-energia', name:'News IT · Blackout / rete elettrica', url:gnUrl('blackout OR "senza corrente" OR "rete elettrica" guasto OR "interruzione energia"','it'), lang:'it', area:'Italia', sector:'energia'},
+  {id:'gn-acqua', name:'News IT · Acquedotti / crisi idrica', url:gnUrl('acquedotto guasto OR "interruzione idrica" OR "crisi idrica" OR "acqua non potabile"','it'), lang:'it', area:'Italia', sector:'acqua'},
+  {id:'gn-trasp', name:'News IT · Trasporti', url:gnUrl('sciopero treni OR "circolazione ferroviaria" OR "autostrada chiusa" OR "guasto linea"','it'), lang:'it', area:'Italia', sector:'trasporti'},
+  {id:'gn-cyber-it', name:'News IT · Attacchi informatici', url:gnUrl('"attacco informatico" OR "attacco hacker" OR ransomware','it'), lang:'it', area:'Italia', sector:'cyber'},
+  {id:'gn-fv-it', name:'News IT · Fotovoltaico / inverter', url:gnUrl('inverter fotovoltaico vulnerabilità OR "inverter" blocco OR "fotovoltaico" cyber','it'), lang:'it', sector:'energia'},
+  {id:'cisa', name:'CISA Advisories', url:'https://www.cisa.gov/cybersecurity-advisories/all.xml', lang:'en', area:'Mondo', sector:'cyber'},
+  {id:'usgs', name:'USGS Terremoti M4.5+ (24 h)', type:'usgs', url:'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson', lang:'en', area:'Mondo', sector:'sisma'},
+  {id:'gn-grid', name:'News EN · Power grid outage', url:gnUrl('"power grid" outage OR "power outage" OR blackout grid','en'), lang:'en', sector:'energia'},
+  {id:'gn-cyber-en', name:'News EN · Cyberattack infrastructure', url:gnUrl('cyberattack "critical infrastructure" OR "water utility" cyberattack OR "power utility" hack','en'), lang:'en', sector:'cyber'},
+  {id:'gn-inv-en', name:'News EN · Inverter vulnerability', url:gnUrl('"solar inverter" vulnerability OR "inverter vulnerability" OR "photovoltaic" cyberattack','en'), lang:'en', sector:'energia'}
+].map(f => Object.assign({type:'rss', on:true}, f));
+
+/* ================= Stato ================= */
+let feeds = LS.get('feeds', null) || JSON.parse(JSON.stringify(DEFAULT_FEEDS));
+let keywords = LS.get('keywords', []);
+let cache = LS.get('cache', {items:[], ts:0, status:{}});
+let opts = LS.get('opts', {auto:true, onOpen:true});
+let filters = new Set(); let query = ''; let shown = [];
+let busy = false;
+
+/* ================= Rete: fetch con timeout e proxy ================= */
+async function tfetch(url, ms=12000){
+  const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), ms);
+  try{ const r = await fetch(url, {signal:ctl.signal, cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); return r; }
+  finally{ clearTimeout(t); }
+}
+const PROXIES = [
+  u => 'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+  u => 'https://corsproxy.io/?url='+encodeURIComponent(u),
+  u => 'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)
+];
+function parseDate(s){
+  if(!s) return Date.now();
+  let d = Date.parse(s);
+  if(isNaN(d) && /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(s)) d = Date.parse(s.replace(' ','T')+'Z');
+  return isNaN(d) ? Date.now() : d;
+}
+function parseXml(txt){
+  const doc = new DOMParser().parseFromString(txt, 'text/xml');
+  if(doc.querySelector('parsererror')) throw new Error('XML non valido');
+  const nodes = Array.from(doc.querySelectorAll('item, entry'));
+  const pick = (n, names) => { for(const nm of names){ const el = n.getElementsByTagName(nm)[0]; if(el && el.textContent.trim()) return el.textContent.trim(); } return ''; };
+  return nodes.map(n => {
+    let link = pick(n, ['link']);
+    if(!link){ const l = n.getElementsByTagName('link')[0]; if(l) link = l.getAttribute('href')||''; }
+    return { title: stripHtml(pick(n,['title'])), link, date: parseDate(pick(n,['pubDate','published','updated','dc:date'])),
+             desc: stripHtml(pick(n,['description','summary','content','content:encoded'])) };
+  });
+}
+async function fetchRss(url){
+  // 1) rss2json (gratuito, max ~10 elementi per feed senza chiave)
+  try{
+    const r = await tfetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url));
+    const j = await r.json();
+    if(j.status === 'ok' && Array.isArray(j.items) && j.items.length){
+      return { via:'rss2json', items: j.items.map(i => ({ title: stripHtml(i.title), link: i.link, date: parseDate(i.pubDate), desc: stripHtml(i.description || i.content) })) };
+    }
+  }catch(e){}
+  // 2) fallback: proxy raw + parser XML locale
+  for(const p of PROXIES){
+    try{
+      const txt = await (await tfetch(p(url))).text();
+      const items = parseXml(txt);
+      if(items.length) return { via: p('').split('/')[2], items };
+    }catch(e){}
+  }
+  throw new Error('Tutti i proxy non raggiungibili');
+}
+async function fetchJson(url){
+  try{ return { via:'diretto', data: await (await tfetch(url)).json() }; }catch(e){}
+  for(const p of PROXIES){ try{ return { via: p('').split('/')[2], data: JSON.parse(await (await tfetch(p(url))).text()) }; }catch(e){} }
+  throw new Error('Non raggiungibile');
+}
+async function fetchFeed(f){
+  if(f.type === 'ingv'){
+    const start = new Date(Date.now()-3*864e5).toISOString().slice(0,19);
+    const url = f.url+'?starttime='+start+'&minmag=2.5&orderby=time&limit=40&format=geojson';
+    const {via, data} = await fetchJson(url);
+    return { via, items: (data.features||[]).map(ft => { const p = ft.properties||{}; const mag = Number(p.mag);
+      return { title:'Terremoto M '+(isNaN(mag)?'?':mag.toFixed(1))+' – '+(p.place||'Italia'), link: p.eventId ? 'https://terremoti.ingv.it/event/'+p.eventId : 'https://terremoti.ingv.it/', date: parseDate(p.time), desc:'Profondità '+((ft.geometry&&ft.geometry.coordinates&&ft.geometry.coordinates[2])||'?')+' km · fonte INGV', mag }; }) };
+  }
+  if(f.type === 'usgs'){
+    const {via, data} = await fetchJson(f.url);
+    return { via, items: (data.features||[]).map(ft => { const p = ft.properties||{};
+      return { title: p.title || ('M '+p.mag+' – '+p.place), link: p.url, date: p.time || Date.now(), desc: (p.place||'')+(p.tsunami?' · possibile allerta tsunami (verificare)':''), mag: Number(p.mag) }; }) };
+  }
+  return fetchRss(f.url);
+}
+
+/* ================= Classificazione locale ================= */
+const SEV_RULES = [
+  [/allerta rossa|codice rosso|red (alert|warning)/, 6],
+  [/maremoto|tsunami warning|allerta tsunami/, 6],
+  [/evacua/, 5],
+  [/stato di emergenza|state of emergency|emergenza nazionale|national emergency/, 5],
+  [/zero[- ]?day|\b0[- ]day/, 5],
+  [/attivamente sfruttat|sfruttat[ae] in attacchi|actively exploited|exploited in the wild|known exploited/, 5],
+  [/cvss[^0-9]{0,25}(9[.,]\d|10(\.0)?)\b/, 5],
+  [/non potabil|do not drink|boil water|bollire l.acqua/, 5],
+  [/ransomware/, 4],
+  [/black-?out|senza corrente|power cut/, 4],
+  [/vulnerabilita critic|critical vulnerabilit|severita critica|critical severity|gravita critica|criticita elevata/, 4],
+  [/allerta arancione|orange (alert|warning)/, 3],
+  [/esplosion|explosion/, 3],
+  [/crollo|collapse/, 3],
+  [/\bmort[io]\b|vittime|\bdead\b|killed|fatalit/, 3],
+  [/allerta gialla|yellow (alert|warning)|allerta meteo|weather warning/, 2],
+  [/vulnerabilit|cve-\d/, 2],
+  [/guasto|avaria|failure|malfunction/, 2],
+  [/outage|interruzion|disruption|disservizi|sospension|\boffline\b|shut ?down/, 2],
+  [/sciopero|\bstrike\b/, 2],
+  [/attacco|attack|hacker|breach|violazione|data leak|ddos|malware|phishing|intrusion/, 2],
+  [/alluvion|flood|esondaz|\bfrana|landslide|wildfire|incendi|\bfire\b|siccita|drought|crisi idrica|razionament/, 2],
+  [/terremoto|earthquake|scossa|\bsism/, 1],
+  [/urgente|urgent|emergenza|emergency|immediat/, 1],
+  [/ritard|delay|cancellat|cancelled|soppress/, 1],
+  [/esercitazione|exercise|\bdrill\b|simulazione|anniversario|anni fa|years ago|webinar|corso di formazione/, -3]
+];
+const SECTORS = {
+  energia:   /black-?out|elettric|energia|energy|\bpower\b|\bgrid\b|fotovoltaic|photovoltaic|\bsolar|solare|inverter|terna|enel|\bgas\b|centrale|nuclear|nucleare|scada|blackout|corrente|e-distribuzione|batteri[ae] di accumulo|wind farm|eolic/,
+  acqua:     /\bacqua|\bwater|acquedott|\bidric|potabil|fognat|sewage|depurat|\bpozz|siccita|drought|wastewater/,
+  trasporti: /\btren[io]|\btrain|\brail|ferrovi|autostrad|highway|motorway|aeroport|airport|\bvol[io]\b|flight|\bporto\b|traffico|traffic|metropolitana|\bmetro\b|trenitalia|italo|\brfi\b|anas|trasport|transport|aviation/,
+  cyber:     /cyber|hacker|ransomware|malware|\bcve|vulnerab|informatic|phishing|ddos|telecom|\btlc\b|internet|fibra|rete mobile|\b5g\b|exploit|botnet|data breach|csirt|cert-agid|advisor/,
+  sisma:     /terremot|earthquake|\bsism|scossa|magnitud|allerta meteo|maltempo|alluvion|flood|\bfrana|landslide|storm|tempesta|uragan|hurricane|typhoon|tornado|nevicat|\bneve\b|bufera|vulcan|eruzion|eruption|tsunami|maremoto|ondata di calore|heatwave|incendi|wildfire/
+};
+const SECTOR_LABEL = {energia:'⚡ Energia & FV', acqua:'💧 Acqua', trasporti:'🚆 Trasporti', cyber:'🛡️ Cyber & Telecom', sisma:'🌋 Sisma/Meteo'};
+const IT_RE = new RegExp('\\b(ital(ia|y|iano|iana|iani|iane|ian)|abruzzo|basilicata|calabria|campania|emilia|romagna|friuli|venezia giulia|lazio|liguria|lombardia|marche|molise|piemonte|puglia|sardegna|sicilia|toscana|trentino|alto adige|umbria|valle d.aosta|veneto|roma|milano|napoli|torino|palermo|genova|bologna|firenze|bari|catania|venezia|verona|messina|padova|trieste|brescia|parma|taranto|prato|modena|reggio|perugia|livorno|cagliari|foggia|salerno|rimini|ferrara|ravenna|sassari|latina|bergamo|vicenza|trento|bolzano|ancona|pescara|udine|lecce|treviso|como|varese|novara|piacenza|pisa|lucca|siena|arezzo|cosenza|potenza|campobasso|aosta|l.aquila|frosinone|caserta|avellino|benevento|brindisi|matera|crotone|agrigento|siracusa|ragusa|trapani|enna|nuoro|oristano|terni|viterbo|rieti|pesaro|macerata|mantova|cremona|lodi|pavia|sondrio|lecco|cuneo|asti|alessandria|biella|imperia|savona|la spezia|massa|carrara|pistoia|grosseto|belluno|rovigo|pordenone|gorizia|terna|enel|trenitalia|anas|csirt italia|acn\\b|protezione civile|ingv|vigili del fuoco)')
+const EU_RE = /\b(europ\w*|\bue\b|\beu\b|unione europea|european union|enisa|entso|german\w*|deutschland|franc(ia|e|ese)|spagn\w*|spain|spanish|portogall\w*|portugal|austria|svizzera|switzerland|sloven\w*|croazi\w*|croatia|grecia|greece|belgi\w*|olanda|netherlands|dutch|polonia|poland|cechia|czech|ungheria|hungary|romania|bulgaria|danimarca|denmark|svezia|sweden|norvegia|norway|finlandia|finland|irlanda|ireland|regno unito|\buk\b|britain|british|england|londra|london|parigi|paris|berlino|berlin|madrid|lisbona|vienna|bruxelles|brussels|estonia|lettonia|latvia|lituania|lithuania|ucraina|ukraine|malta|cipro|cyprus|balcani|balkans)\b/;
+
+function classify(it, feed){
+  const txt = norm(it.title+' '+(it.desc||'').slice(0,500));
+  let score = 0;
+  for(const [re,w] of SEV_RULES) if(re.test(txt)) score += w;
+  // parole chiave personali
+  const match = keywords.filter(k => k && txt.includes(norm(k)));
+  if(match.length) score += 3;
+  // magnitudo (feed sismici o testo)
+  let mag = it.mag;
+  if(mag == null){ const m = txt.match(/\b(?:magnitud[oe]|mag\.?|m)\s*[:=]?\s*(\d(?:[.,]\d)?)\b/); if(m && (feed.sector==='sisma' || /terremot|earthquake|scossa|sism/.test(txt))) mag = parseFloat(m[1].replace(',','.')); }
+  // area
+  let area = IT_RE.test(txt) ? 'Italia' : EU_RE.test(txt) ? 'Europa' : (feed.area || 'Mondo');
+  if(feed.type==='ingv') area = 'Italia';
+  // settori
+  const sectors = Object.keys(SECTORS).filter(k => SECTORS[k].test(txt));
+  if(feed.sector && !sectors.includes(feed.sector)) sectors.unshift(feed.sector);
+  // gravità
+  let sev = score >= 6 ? 'CRITICO' : score >= 2 ? 'ATTENZIONE' : 'INFORMATIVO';
+  if(mag != null && !isNaN(mag)){
+    const local = area === 'Italia' || area === 'Europa';
+    const s = local ? (mag >= 5 ? 'CRITICO' : mag >= 4 ? 'ATTENZIONE' : 'INFORMATIVO')
+                    : (mag >= 7 ? 'CRITICO' : mag >= 6 ? 'ATTENZIONE' : 'INFORMATIVO');
+    sev = s; if(match.length && sev==='INFORMATIVO') sev = 'ATTENZIONE';
+  }
+  return Object.assign(it, { sev, score, area, sectors, match, mag });
+}
+function reclassifyAll(){
+  const byId = Object.fromEntries(feeds.map(f => [f.id, f]));
+  cache.items.forEach(it => classify(it, byId[it.fid] || {}));
+}
+
+/* ================= Aggiornamento ================= */
+async function refresh(manual){
+  if(busy) return;
+  if(!navigator.onLine){ if(manual) toast('Sei offline: mostro l\'ultimo stato salvato'); renderAll(); return; }
+  busy = true;
+  const btn = $('#btnRefresh'); btn.disabled = true;
+  const active = feeds.filter(f => f.on);
+  let done = 0;
+  btn.innerHTML = '<span class="spin"></span>Controllo 0/'+active.length;
+  const fresh = []; const status = {};
+  await Promise.allSettled(active.map(async f => {
+    try{
+      const {via, items} = await fetchFeed(f);
+      items.slice(0,40).forEach(i => { if(i.title) fresh.push(classify(Object.assign(i, {fid:f.id, src:f.name, lang:f.lang}), f)); });
+      status[f.id] = {ok:true, n:items.length, via, ts:Date.now()};
+    }catch(e){ status[f.id] = {ok:false, err:String(e.message||e), ts:Date.now()}; }
+    finally{ done++; btn.innerHTML = '<span class="spin"></span>Controllo '+done+'/'+active.length; }
+  }));
+  const okCount = Object.values(status).filter(s => s.ok).length;
+  if(okCount === 0){
+    toast('Nessun feed raggiungibile: resta valido l\'ultimo stato');
+    cache.status = Object.assign(cache.status||{}, status); LS.set('cache', cache);
+  } else {
+    // unisci con la cache (7 giorni), deduplica per link e per titolo
+    const seen = new Set(); const merged = [];
+    const cutoff = Date.now() - 7*864e5;
+    const oldLinks = new Set((cache.items||[]).map(i => i.link));
+    const now = Date.now(); const hadData = !!cache.ts;
+    const prevLvl = cache.ts ? computeStatus().lvl : 'g';
+    fresh.forEach(it => { it.fs = oldLinks.has(it.link) ? null : now; });
+    const oldFs = Object.fromEntries((cache.items||[]).map(i => [i.link, i.fs]));
+    fresh.forEach(it => { if(it.fs === null) it.fs = oldFs[it.link] || 0; });
+    for(const it of fresh.concat(cache.items||[])){
+      if(it.date < cutoff) continue;
+      const k1 = it.link || ''; const k2 = norm(it.title).replace(/\s+-\s+[^-]+$/,'').slice(0,70);
+      if((k1 && seen.has(k1)) || seen.has(k2)) continue;
+      seen.add(k1); seen.add(k2); merged.push(it);
+    }
+    merged.sort((a,b) => b.date - a.date);
+    cache = { items: merged.slice(0,400), ts: now, status, prev: hadData };
+    LS.set('cache', cache);
+    const nNew = merged.filter(i => i.fs === now).length;
+    if(computeStatus().lvl === 'r' && prevLvl !== 'r' && navigator.vibrate) navigator.vibrate([300,150,300,150,600]);
+    if(manual || nNew) toast('Aggiornato: '+okCount+'/'+active.length+' fonti'+(hadData && nNew ? ' · '+nNew+' nuove' : ''));
+  }
+  btn.disabled = false; btn.textContent = '⟳ Aggiorna Ora';
+  busy = false;
+  renderAll();
+}
+
+/* ================= Rendering Radar ================= */
+function computeStatus(){
+  const day = Date.now() - 24*36e5;
+  const recent = cache.items.filter(i => i.date >= day);
+  const critLocal = recent.filter(i => i.sev==='CRITICO' && (i.area==='Italia' || i.match.length));
+  const critOther = recent.filter(i => i.sev==='CRITICO' && !(i.area==='Italia' || i.match.length));
+  const attLocal  = recent.filter(i => i.sev==='ATTENZIONE' && (i.area==='Italia' || i.match.length));
+  let lvl = 'g', label = 'TUTTO REGOLARE', desc = 'Nessun allarme critico per l\'Italia nelle ultime 24 ore.';
+  if(critLocal.length){ lvl='r'; label='ALLARME'; desc = critLocal.length+' segnalazioni critiche in Italia o sulle tue parole chiave (24 h).'; }
+  else if(critOther.length || attLocal.length){ lvl='y'; label='ATTENZIONE'; desc = (attLocal.length? attLocal.length+' segnalazioni da monitorare in Italia':'') + (attLocal.length && critOther.length?' · ':'') + (critOther.length? critOther.length+' critiche in Europa/Mondo':'') + ' (24 h).'; }
+  return {lvl, label, desc, recent};
+}
+function renderStatus(){
+  const s = computeStatus();
+  ['r','y','g'].forEach(c => $('#l'+c).classList.toggle('on', cache.ts && s.lvl===c));
+  const L = $('#slabel'); L.className = 'slabel '+(cache.ts?s.lvl:''); L.textContent = cache.ts ? s.label : 'IN ATTESA';
+  const old = cache.ts && Date.now()-cache.ts > 3*36e5;
+  $('#sdesc').innerHTML = cache.ts ? esc(s.desc) + (old ? ' <span class="stale">⚠️ Dati di '+ago(cache.ts)+': aggiorna appena hai rete.</span>' : '') : 'Nessun dato ancora. Premi “Aggiorna Ora”.';
+  const c = {CRITICO:0, ATTENZIONE:0, INFORMATIVO:0}; s.recent.forEach(i => c[i.sev]++);
+  $('#counts').innerHTML = cache.ts ? '<span class="cnt" style="color:var(--red)">● '+c.CRITICO+' critici</span><span class="cnt" style="color:var(--yel)">● '+c.ATTENZIONE+' attenzione</span><span class="cnt" style="color:var(--grn)">● '+c.INFORMATIVO+' info</span><span class="cnt">24 h</span>' : '';
+  $('#lastCheck').textContent = 'Ultimo controllo: ' + (cache.ts ? fmtTime(cache.ts)+' ('+ago(cache.ts)+')' : 'mai');
+}
+function renderList(){
+  const q = norm(query.trim());
+  const rank = {CRITICO:0, ATTENZIONE:1, INFORMATIVO:2};
+  let items = cache.items.filter(i => {
+    if(filters.has('crit') && i.sev!=='CRITICO') return false;
+    if(filters.has('ita') && i.area!=='Italia') return false;
+    if(filters.has('star') && !i.match.length) return false;
+    for(const s of ['energia','acqua','trasporti','cyber','sisma']) if(filters.has(s) && !i.sectors.includes(s)) return false;
+    if(q && !norm(i.title+' '+i.desc+' '+i.src).includes(q)) return false;
+    return true;
+  });
+  // ordine: ultime 24 h per gravità, poi il resto per data
+  const day = Date.now()-24*36e5;
+  items.sort((a,b) => { const ar = a.date>=day, br = b.date>=day; if(ar!==br) return ar?-1:1; if(ar && rank[a.sev]!==rank[b.sev]) return rank[a.sev]-rank[b.sev]; if(a.match.length!==b.match.length) return b.match.length-a.match.length; return b.date-a.date; });
+  const el = $('#list');
+  if(!cache.ts){ el.innerHTML = '<div class="empty">📡 Premi <b>Aggiorna Ora</b> per il primo controllo.<br>I dati verranno salvati per l\'uso offline.</div>'; return; }
+  if(!items.length){ el.innerHTML = '<div class="empty">Nessuna notizia con questi filtri. 👍</div>'; return; }
+  shown = items.slice(0,150);
+  el.innerHTML = shown.map((i, idx) => {
+    const flag = i.lang==='en' ? '🇬🇧' : '🇮🇹';
+    const sec = i.sectors.slice(0,2).map(s => '<span class="b">'+SECTOR_LABEL[s]+'</span>').join('');
+    const star = i.match.length ? '<span class="b star">⭐ '+esc(i.match.join(', '))+'</span>' : '';
+    const snip = i.desc && norm(i.desc).slice(0,40)!==norm(i.title).slice(0,40) ? '<div class="snip">'+esc(i.desc.slice(0,180))+(i.desc.length>180?'…':'')+'</div>' : '';
+    const nw = i.fs && i.fs >= cache.ts && cache.prev ? '<span class="b new">NUOVO</span>' : '';
+    return '<article class="item '+i.sev+'"><div class="badges">'+nw+'<span class="b '+i.sev+'">'+i.sev+'</span><span class="b">'+esc(i.area)+'</span>'+sec+star+'</div>'+
+      '<h3><a href="'+esc(safeUrl(i.link))+'" target="_blank" rel="noopener noreferrer">'+esc(i.title)+'</a></h3>'+
+      '<div class="ia"><div class="meta">'+flag+' '+esc(i.src)+' · '+ago(i.date)+'</div><button class="shr" data-sh="'+idx+'" aria-label="Condividi">📤</button></div>'+snip+'</article>';
+  }).join('');
+}
+function renderNet(){
+  const on = navigator.onLine;
+  const n = $('#net'); n.textContent = on ? 'online' : 'OFFLINE'; n.classList.toggle('off', !on);
+  const b = $('#offBanner');
+  b.classList.toggle('show', !on);
+  b.textContent = '📴 Nessuna rete. Mostro l\'ultimo stato registrato' + (cache.ts ? ' il '+fmtTime(cache.ts)+'.' : ' (nessun dato salvato).') + ' La scheda “Protocolli Casa” funziona comunque.';
+}
+function renderAll(){ renderNet(); renderStatus(); renderList(); renderFeeds(); }
+
+/* ================= Impostazioni ================= */
+function saveFeeds(){ LS.set('feeds', feeds); renderFeeds(); }
+function renderFeeds(){
+  const st = cache.status || {};
+  $('#feeds').innerHTML = feeds.map(f => {
+    const s = st[f.id]; const dot = s ? (s.ok ? 'ok':'err') : '';
+    const info = s ? (s.ok ? s.n+' elementi via '+s.via : 'errore: '+s.err) : 'mai letto';
+    return '<div class="feed"><input type="checkbox" class="sw" data-tog="'+f.id+'" '+(f.on?'checked':'')+' aria-label="attiva">'+
+      '<div class="fi"><div class="fn"><span class="dot '+dot+'"></span>'+(f.lang==='en'?'🇬🇧 ':'🇮🇹 ')+esc(f.name)+'</div><div class="fu">'+esc(info)+' · '+esc(f.url)+'</div></div>'+
+      '<button class="x" data-del="'+f.id+'" aria-label="elimina">✕</button></div>';
+  }).join('');
+}
+$('#feeds').addEventListener('click', e => {
+  const t = e.target;
+  if(t.dataset.tog){ const f = feeds.find(x => x.id===t.dataset.tog); f.on = t.checked; saveFeeds(); }
+  if(t.dataset.del){ const f = feeds.find(x => x.id===t.dataset.del); if(confirm('Eliminare il feed “'+f.name+'”?')){ feeds = feeds.filter(x => x!==f); saveFeeds(); } }
+});
+$('#fAdd').onclick = () => {
+  const url = $('#fUrl').value.trim();
+  if(!/^https?:\/\/.+/i.test(url)) return toast('Inserisci un URL valido (https://…)');
+  feeds.push({id:'u'+uid(), type:'rss', on:true, name:$('#fName').value.trim() || url.replace(/^https?:\/\//,'').slice(0,40), url, lang:$('#fLang').value, area:$('#fArea').value || undefined});
+  $('#fUrl').value=''; $('#fName').value=''; saveFeeds(); toast('Feed aggiunto');
+};
+$('#gnAdd').onclick = () => {
+  const q = $('#gnQ').value.trim(); if(!q) return toast('Scrivi una ricerca');
+  const lang = $('#gnL').value;
+  feeds.push({id:'g'+uid(), type:'rss', on:true, name:'News '+lang.toUpperCase()+' · '+q, url:gnUrl(q, lang), lang});
+  $('#gnQ').value=''; saveFeeds(); toast('Feed di ricerca creato');
+};
+$('#resetFeeds').onclick = () => { if(confirm('Ripristinare l\'elenco predefinito dei feed?')){ feeds = JSON.parse(JSON.stringify(DEFAULT_FEEDS)); saveFeeds(); toast('Feed ripristinati'); } };
+$('#clearCache').onclick = () => { if(confirm('Cancellare le notizie salvate?')){ cache = {items:[], ts:0, status:{}}; LS.set('cache', cache); renderAll(); toast('Cache svuotata'); } };
+
+function renderKw(){
+  $('#kwTags').innerHTML = keywords.length ? keywords.map((k,i) => '<span class="tag">⭐ '+esc(k)+'<button data-k="'+i+'" aria-label="rimuovi">✕</button></span>').join('') : '<span class="small">Nessuna parola chiave.</span>';
+}
+function addKw(){
+  const vals = $('#kwIn').value.split(',').map(s => s.trim()).filter(Boolean);
+  vals.forEach(v => { if(!keywords.some(k => norm(k)===norm(v))) keywords.push(v); });
+  $('#kwIn').value=''; LS.set('keywords', keywords); renderKw(); reclassifyAll(); LS.set('cache', cache); renderAll();
+}
+$('#kwAdd').onclick = addKw;
+$('#kwIn').addEventListener('keydown', e => { if(e.key==='Enter') addKw(); });
+$('#kwTags').addEventListener('click', e => { const i = e.target.dataset.k; if(i!=null){ keywords.splice(+i,1); LS.set('keywords', keywords); renderKw(); reclassifyAll(); LS.set('cache', cache); renderAll(); } });
+
+$('#optAuto').checked = opts.auto; $('#optOpen').checked = opts.onOpen;
+$('#optAuto').onchange = e => { opts.auto = e.target.checked; LS.set('opts', opts); setupAuto(); };
+$('#optOpen').onchange = e => { opts.onOpen = e.target.checked; LS.set('opts', opts); };
+let autoTimer = null;
+function setupAuto(){ clearInterval(autoTimer); if(opts.auto) autoTimer = setInterval(() => { if(document.visibilityState==='visible') refresh(false); }, 15*60000); }
+
+/* ================= Protocolli: checklist ================= */
+const CK = {
+  pv: [
+    'Leggi lo stato sul display dell\'inverter (o LED): annota codici di errore/allarme.',
+    'Blackout di rete: un impianto connesso alla rete si spegne da solo per sicurezza (anti-isola). Senza batteria con funzione backup/EPS, il FV NON alimenta la casa: è normale.',
+    'Se hai accumulo con EPS/backup: attivalo come da manuale e verifica quali prese/linee sono coperte.',
+    'Carichi essenziali soltanto: frigo/congelatore, router, luci LED, ricarica telefoni, eventuali apparecchi medicali.',
+    'Pompa del pozzo/autoclave: lo spunto all\'avvio può superare la potenza EPS. Avviala da sola, con gli altri carichi spenti.',
+    'Rimanda forno, piastra a induzione, boiler elettrico, lavatrice e asciugatrice finché la situazione non è stabile.',
+    'Blocco cloud/app: usa l\'accesso locale (display, Wi-Fi diretto dell\'inverter, app in modalità locale/Bluetooth) se previsto dal produttore.',
+    'Tieni stampati o salvati offline: modello, numero di serie, password di accesso locale, manuale e numero dell\'installatore.',
+    'Sospetto firmware anomalo o attacco: scollega SOLO il collegamento dati (dongle Wi-Fi/LAN), non l\'alimentazione, e contatta l\'installatore.',
+    'Isolamento rete: inverter su una rete Wi-Fi separata (ospiti/IoT), password predefinite cambiate, aggiornamenti firmware solo da fonte ufficiale.',
+    'Controlla i consumi reali dal contatore o dalla pinza amperometrica rispetto alla potenza disponibile in backup.',
+    'Al ritorno della rete: attendi il riaggancio automatico (può richiedere alcuni minuti), poi riaccendi i carichi un po\' alla volta.'
+  ],
+  h2o: [
+    'Contenitori puliti per alimenti, con tappo, risciacquati con acqua già trattata.',
+    'Etichetta con data di trattamento; consuma entro 24–48 h oppure ri-disinfetta.',
+    'Tieni separata l\'acqua grezza (lavaggi, WC) da quella potabile.',
+    'Lava le mani e il mestolo prima di prelevare acqua trattata.',
+    'Dopo l\'emergenza: fai analizzare il pozzo e valuta la disinfezione del pozzo con un tecnico.'
+  ]
+};
+let checks = LS.get('checks', {});
+function renderChecks(){
+  for(const [key, list] of Object.entries(CK)){
+    const box = key==='pv' ? $('#ckPV') : $('#ckH2O');
+    box.innerHTML = list.map((t,i) => '<label class="ck"><input type="checkbox" data-ck="'+key+'.'+i+'" '+(checks[key+'.'+i]?'checked':'')+'><span>'+esc(t)+'</span></label>').join('');
+  }
+}
+document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.ck; if(k){ checks[k] = e.target.checked; LS.set('checks', checks); } });
+$$('[data-reset]').forEach(b => b.onclick = () => { const p = b.dataset.reset+'.'; Object.keys(checks).forEach(k => { if(k.startsWith(p)) delete checks[k]; }); LS.set('checks', checks); renderChecks(); });
+
+/* ================= Rubrica e frequenze ================= */
+let book = LS.get('book', {
+  contacts: [
+    {n:'Emergenza (NUE)', v:'112'}, {n:'Vigili del Fuoco', v:'115'}, {n:'Emergenza sanitaria', v:'118'},
+    {n:'Guasti energia elettrica (distributore)', v:''}, {n:'Guasti acquedotto', v:''}, {n:'Installatore fotovoltaico', v:''}, {n:'Comune / Protezione Civile locale', v:''}
+  ],
+  radios: [{n:'Radio regionale / locale', v:''}, {n:'Radio nazionale (FM)', v:''}, {n:'Isoradio (rete autostradale)', v:'103.3 FM'}],
+  meeting:'', notes:''
+});
+const saveBook = () => LS.set('book', book);
+function rowHtml(kind, r, i){
+  const tel = kind==='contacts' && /\d/.test(r.v) ? '<a class="call" href="tel:'+esc(r.v.replace(/[^\d+]/g,''))+'">📞</a>' : '';
+  return '<div class="row"><input class="f" data-k="'+kind+'" data-i="'+i+'" data-p="n" value="'+esc(r.n)+'" placeholder="Nome">'+
+    '<input class="f" data-k="'+kind+'" data-i="'+i+'" data-p="v" value="'+esc(r.v)+'" placeholder="'+(kind==='contacts'?'Numero':'Frequenza')+'" style="max-width:38%" '+(kind==='contacts'?'inputmode="tel"':'')+'>'+tel+
+    '<button class="x" data-rm="'+kind+'" data-i="'+i+'" aria-label="elimina">✕</button></div>';
+}
+function renderBook(){
+  $('#contacts').innerHTML = book.contacts.map((r,i) => rowHtml('contacts', r, i)).join('');
+  $('#radios').innerHTML = book.radios.map((r,i) => rowHtml('radios', r, i)).join('');
+  $('#meeting').value = book.meeting || ''; $('#notes').value = book.notes || '';
+}
+['#contacts','#radios'].forEach(sel => {
+  $(sel).addEventListener('input', e => { const d = e.target.dataset; if(d.k){ book[d.k][+d.i][d.p] = e.target.value; saveBook(); } });
+  $(sel).addEventListener('change', e => { if(e.target.dataset.k==='contacts') renderBook(); });
+  $(sel).addEventListener('click', e => { const d = e.target.dataset; if(d.rm){ book[d.rm].splice(+d.i,1); saveBook(); renderBook(); } });
+});
+$('#addContact').onclick = () => { book.contacts.push({n:'',v:''}); saveBook(); renderBook(); };
+$('#addRadio').onclick = () => { book.radios.push({n:'',v:''}); saveBook(); renderBook(); };
+$('#meeting').oninput = e => { book.meeting = e.target.value; saveBook(); };
+$('#notes').oninput = e => { book.notes = e.target.value; saveBook(); };
+
+/* ================= Backup ================= */
+$('#exp').onclick = () => {
+  const data = {app:'radar-allarmi', v:1, date:new Date().toISOString(), feeds, keywords, book, checks, opts};
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], {type:'application/json'}));
+  a.download = 'radar-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$('#imp').onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const d = JSON.parse(await f.text()); if(d.app!=='radar-allarmi') throw 0;
+    if(Array.isArray(d.feeds)) { feeds = d.feeds; LS.set('feeds', feeds); }
+    if(Array.isArray(d.keywords)) { keywords = d.keywords; LS.set('keywords', keywords); }
+    if(d.book) { book = d.book; saveBook(); }
+    if(d.checks) { checks = d.checks; LS.set('checks', checks); }
+    reclassifyAll(); renderKw(); renderBook(); renderChecks(); renderAll(); toast('Backup importato');
+  }catch(err){ toast('File di backup non valido'); }
+  e.target.value = '';
+};
+
+/* ================= Navigazione e filtri ================= */
+$$('nav.tabs button').forEach(b => b.onclick = () => {
+  $$('nav.tabs button').forEach(x => x.classList.toggle('on', x===b));
+  $$('.view').forEach(v => v.classList.toggle('on', v.id==='v-'+b.dataset.v));
+  window.scrollTo(0,0);
+});
+$('#chips').addEventListener('click', e => {
+  const c = e.target.closest('.chip'); if(!c) return;
+  const f = c.dataset.f;
+  if(f==='all') filters.clear(); else filters.has(f) ? filters.delete(f) : filters.add(f);
+  $$('#chips .chip').forEach(x => x.classList.toggle('on', x.dataset.f==='all' ? filters.size===0 : filters.has(x.dataset.f)));
+  renderList();
+});
+$('#q').addEventListener('input', e => { query = e.target.value; renderList(); });
+$('#btnRefresh').onclick = () => refresh(true);
+window.addEventListener('online', () => { renderNet(); toast('Rete tornata'); refresh(false); });
+window.addEventListener('offline', () => { renderNet(); toast('Sei offline: dati salvati in uso'); });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState==='visible'){ renderStatus(); if(opts.onOpen && Date.now()-cache.ts > 10*60000) refresh(false); } });
+
+/* ================= Icona + manifest inline (installazione Home) ================= */
+function makeIcon(size){
+  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0,0,size,size);
+  const cx = size/2, cy = size/2;
+  g.strokeStyle = '#2fe66d'; g.lineWidth = size*0.03;
+  [0.38,0.27,0.16].forEach(r => { g.beginPath(); g.arc(cx,cy,size*r,0,Math.PI*2); g.stroke(); });
+  g.fillStyle = 'rgba(47,230,109,.35)'; g.beginPath(); g.moveTo(cx,cy); g.arc(cx,cy,size*0.38,-Math.PI/2,-Math.PI/2+0.9); g.closePath(); g.fill();
+  g.fillStyle = '#ff4545'; g.beginPath(); g.arc(cx+size*0.14, cy-size*0.2, size*0.055, 0, Math.PI*2); g.fill();
+  g.fillStyle = '#ffd21f'; g.beginPath(); g.arc(cx-size*0.2, cy+size*0.1, size*0.04, 0, Math.PI*2); g.fill();
+  return c.toDataURL('image/png');
+}
+(function installMeta(){
+  try{
+    const i192 = makeIcon(192), i512 = makeIcon(512);
+    $('#appleIcon').href = makeIcon(180); $('#favLink').href = i192;
+    const base = location.href.split('#')[0].split('?')[0];
+    const scope = base.replace(/[^/]*$/,'');
+    const manifest = { name:'Radar Allarmi & Protocolli Casa', short_name:'Radar', start_url:base, scope, display:'standalone',
+      background_color:'#000000', theme_color:'#000000', orientation:'portrait', lang:'it',
+      icons:[{src:i192,sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:i512,sizes:'512x512',type:'image/png',purpose:'any maskable'}] };
+    $('#manifestLink').href = 'data:application/manifest+json;charset=utf-8,'+encodeURIComponent(JSON.stringify(manifest));
+  }catch(e){}
+})();
+
+/* Service worker opzionale (file sw.js accanto a index.html): apertura offline garantita */
+(function sw(){
+  const el = $('#swState');
+  if(!('serviceWorker' in navigator) || location.protocol!=='https:'){ el.textContent = 'Avvio offline completo: disponibile solo online su HTTPS con sw.js.'; return; }
+  navigator.serviceWorker.register('sw.js').then(() => { el.textContent = '✅ Avvio offline completo attivo (sw.js trovato).'; })
+    .catch(() => { el.textContent = 'ℹ️ sw.js non trovato: le notizie restano salvate, ma per aprire l\'app senza rete carica anche sw.js.'; });
+})();
+
+/* ================= Condivisione (WhatsApp, SMS, Telegram…) ================= */
+async function shareText(title, text, url){
+  try{
+    if(navigator.share){ await navigator.share({title, text, url: url || undefined}); return; }
+  }catch(e){ if(e && e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(text + (url ? '\n'+url : '')); toast('Copiato negli appunti'); }catch(e){ toast('Condivisione non disponibile'); }
+}
+$('#list').addEventListener('click', e => {
+  const b = e.target.closest('[data-sh]'); if(!b) return;
+  const i = shown[+b.dataset.sh];
+  shareText(i.title, '['+i.sev+' · '+i.area+'] '+i.title+' ('+i.src+')', safeUrl(i.link)!=='#' ? i.link : '');
+});
+$('#btnShare').onclick = () => {
+  const s = computeStatus();
+  const top = s.recent.filter(i => i.sev==='CRITICO' || (i.sev==='ATTENZIONE' && (i.area==='Italia' || i.match.length)))
+    .slice(0,5).map(i => '• ['+i.sev+'] '+i.title).join('\n');
+  const txt = '📡 Radar Allarmi – '+s.label+' ('+(cache.ts ? fmtTime(cache.ts) : 'nessun dato')+')\n'+s.desc+(top ? '\n\n'+top : '');
+  shareText('Stato Radar Allarmi', txt, '');
+};
+
+/* ================= Suggerimento installazione ================= */
+(function installHint(){
+  const h = $('#installHint');
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if(standalone || LS.get('hintDone', false)) return;
+  const close = ' <a href="#" id="hintX">Ok, chiudi</a>';
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(isIOS){ h.innerHTML = '📲 Installa l\'app: in Safari tocca <b>Condividi</b> ⬆︎ → <b>Aggiungi alla schermata Home</b>.'+close; h.classList.add('show'); }
+  let deferred = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); deferred = e;
+    h.innerHTML = '📲 Installa Radar sulla schermata Home. <button class="btn sm" id="instBtn">Installa</button>'+close; h.classList.add('show');
+    $('#instBtn').onclick = async () => { deferred.prompt(); await deferred.userChoice; h.classList.remove('show'); };
+  });
+  if(!isIOS) setTimeout(() => { if(!deferred && !h.classList.contains('show')){ h.innerHTML = '📲 Installa l\'app: menu ⋮ del browser → <b>Aggiungi a schermata Home</b> / <b>Installa app</b>.'+close; h.classList.add('show'); } }, 4000);
+  h.addEventListener('click', e => { if(e.target.id==='hintX'){ e.preventDefault(); h.classList.remove('show'); LS.set('hintDone', true); } });
+})();
+
+/* ================= Avvio ================= */
+renderKw(); renderChecks(); renderBook(); renderAll(); setupAuto();
+if(opts.onOpen && navigator.onLine && Date.now() - cache.ts > 10*60000) refresh(false);
+</script>
+</body>
+</html>
