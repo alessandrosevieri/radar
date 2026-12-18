@@ -140,6 +140,38 @@ nav.tabs button.on .ic{filter:drop-shadow(0 0 6px var(--acc))}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* Pronti a Partire */
+.pk-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.pk-kv div{background:var(--panel2);border-radius:10px;padding:10px 6px;text-align:center}
+.pk-kv b{display:block;font-size:19px}
+.pk-kv span{font-size:11px;color:var(--mut)}
+.stepper{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.stepper label{flex:1;font-size:14px}
+.stepper .sb{width:38px;height:38px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);font-size:18px;font-weight:800;cursor:pointer}
+.stepper .sv{min-width:28px;text-align:center;font-weight:800;font-size:16px}
+.seg{display:flex;gap:6px;margin-bottom:12px}
+.seg button{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 4px;font-size:14px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--txt);color:#000;border-color:var(--txt)}
+.pk-cat summary{font-weight:700;font-size:15px;padding:10px 0;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+.pk-cat summary::-webkit-details-marker{display:none}
+.pk-cat summary::after{content:"▾";margin-left:auto;color:var(--mut)}
+.pk-cat[open] summary::after{transform:rotate(180deg)}
+.pk-cat{border-bottom:1px solid var(--line)}
+.pk-cat:last-child{border-bottom:0}
+.prog{font-size:12px;font-weight:700;background:var(--panel2);border-radius:99px;padding:2px 9px;color:var(--mut)}
+.docrow{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.docrow:last-child{border-bottom:0}
+.docrow span{flex:1;font-size:14px}
+.docrow small{color:var(--mut);font-size:12px;white-space:nowrap}
+.docrow button{background:#0d3d22;color:var(--grn);border:0;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;cursor:pointer}
+@media print{
+  header.top, nav.tabs, .view:not(#v-prepare), #v-prepare>.card:not(.pr-print), #ttSetup, .toast{display:none !important}
+  body{background:#fff;color:#000;padding:0}
+  .pr-print{display:block !important;background:#fff;color:#000;border:0;box-shadow:none}
+  .pr-print *{color:#000 !important}
+  .pr-print .pbox{border:1px solid #000;border-radius:0;break-inside:avoid;margin-bottom:10px;padding:8px}
+}
+.pr-print{display:none}
 @media (min-width:600px){.light{width:110px;flex-basis:110px}.lamp{width:70px;height:70px}}
 </style>
 </head>
@@ -301,11 +333,67 @@ nav.tabs button.on .ic{filter:drop-shadow(0 0 6px var(--acc))}
     <div class="row" style="margin-top:8px"><button class="btn dan sm" id="resetFeeds">Ripristina feed predefiniti</button><button class="btn dan sm" id="clearCache">Svuota cache notizie</button></div>
   </div>
 </section>
+<!-- ============ VISTA PRONTI A PARTIRE ============ -->
+<section class="view" id="v-prepare">
+  <div class="note">🎒 Questa scheda funziona sempre, anche senza rete. Tutto resta salvato sul telefono.</div>
+
+  <div class="card">
+    <h2>💧 Quante scorte ti servono</h2>
+    <div class="stepper"><label>Adulti</label><button class="sb" data-st="adu" data-d="-1">−</button><span class="sv" id="svAdu">2</span><button class="sb" data-st="adu" data-d="1">+</button></div>
+    <div class="stepper"><label>Bambini</label><button class="sb" data-st="chi" data-d="-1">−</button><span class="sv" id="svChi">0</span><button class="sb" data-st="chi" data-d="1">+</button></div>
+    <div class="stepper"><label>Cani</label><button class="sb" data-st="dog" data-d="-1">−</button><span class="sv" id="svDog">0</span><button class="sb" data-st="dog" data-d="1">+</button></div>
+    <div class="stepper"><label>Gatti</label><button class="sb" data-st="cat" data-d="-1">−</button><span class="sv" id="svCat">0</span><button class="sb" data-st="cat" data-d="1">+</button></div>
+    <label class="lbl">Giorni di autonomia</label>
+    <div class="seg" id="pkDays"><button data-d="3">3 giorni</button><button data-d="7" class="on">7 giorni</button><button data-d="14">14 giorni</button></div>
+    <div class="pk-kv">
+      <div><b id="pkWater">—</b><span>litri d'acqua</span></div>
+      <div><b id="pkFood">—</b><span>kg cibo a lunga durata</span></div>
+      <div><b id="pkPet">—</b><span>kg cibo animali</span></div>
+    </div>
+    <p class="small" id="pkNote"></p>
+    <p class="small">Ruota le scorte: consuma e rimpiazza i prodotti più vecchi invece di accumulare senza mai usarli.</p>
+  </div>
+
+  <div class="card">
+    <h2>🎒 Zaino d'emergenza <span class="prog" id="pkProg"></span></h2>
+    <div id="pkChecklists"></div>
+  </div>
+
+  <div class="card">
+    <h2>👪 Piano famiglia</h2>
+    <label class="lbl">Punto di ritrovo primario (vicino casa)</label>
+    <input class="f" id="pkMeet1" placeholder="Es. cancello del vicino, via…">
+    <label class="lbl">Punto di ritrovo secondario (fuori zona, se casa inagibile)</label>
+    <input class="f" id="pkMeet2" placeholder="Es. casa dei nonni, piazza del paese vicino…">
+    <label class="lbl">Contatto fuori zona (parente/amico lontano da chiamare tutti)</label>
+    <input class="f" id="pkOut" placeholder="Nome e numero">
+    <label class="lbl">Chi fa cosa</label>
+    <textarea class="f" id="pkRoles" placeholder="Es. Mario: documenti e gatto. Anna: bambini e medicinali. Luca: stacca gas/acqua/corrente."></textarea>
+    <p class="small">Canale radio/walkie-talkie concordato (se ne avete): <input class="f" id="pkChan" placeholder="Es. PMR446 canale 3" style="margin-top:4px"></p>
+  </div>
+
+  <div class="card">
+    <h2>📄 Documenti al sicuro <span class="prog" id="pkDocProg"></span></h2>
+    <p class="small">Fotografa o fotocopia questi documenti e tienili anche offline (cloud privato o chiavetta). Tocca "Fatto" quando li aggiorni.</p>
+    <div id="pkDocs"></div>
+  </div>
+
+  <div class="card">
+    <h2>🖨️ Scheda riassuntiva</h2>
+    <p class="small">Stampa o salva in PDF una pagina con i punti di ritrovo, i contatti e lo zaino, da tenere anche su carta.</p>
+    <button class="btn sec sm" id="pkPrint">🖨️ Prepara stampa</button>
+  </div>
+</section>
+
+<!-- Vista solo per la stampa -->
+<div class="card pr-print" id="pkPrintView"></div>
+
 </main>
 
 <nav class="tabs">
   <button class="on" data-v="radar"><span class="ic">📡</span>Radar</button>
   <button data-v="proto"><span class="ic">🏠</span>Protocolli Casa</button>
+  <button data-v="prepare"><span class="ic">🎒</span>Pronti</button>
   <button data-v="set"><span class="ic">⚙️</span>Impostazioni</button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -731,7 +819,7 @@ $('#notes').oninput = e => { book.notes = e.target.value; saveBook(); };
 
 /* ================= Backup ================= */
 $('#exp').onclick = () => {
-  const data = {app:'radar-allarmi', v:1, date:new Date().toISOString(), feeds, keywords, book, checks, opts};
+  const data = {app:'radar-allarmi', v:3, date:new Date().toISOString(), feeds, keywords, book, checks, opts, pk, pkChecks, pkDocs};
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], {type:'application/json'}));
   a.download = 'radar-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
@@ -745,6 +833,9 @@ $('#imp').onchange = async e => {
     if(Array.isArray(d.keywords)) { keywords = d.keywords; LS.set('keywords', keywords); }
     if(d.book) { book = d.book; saveBook(); }
     if(d.checks) { checks = d.checks; LS.set('checks', checks); }
+    if(d.pk) { pk = d.pk; savePk(); renderSteppers(); }
+    if(d.pkChecks) { pkChecks = d.pkChecks; LS.set('pkchecks', pkChecks); renderPkChecklists(); }
+    if(d.pkDocs) { pkDocs = d.pkDocs; LS.set('pkdocs', pkDocs); renderDocs(); }
     reclassifyAll(); renderKw(); renderBook(); renderChecks(); renderAll(); toast('Backup importato');
   }catch(err){ toast('File di backup non valido'); }
   e.target.value = '';
@@ -839,6 +930,69 @@ $('#btnShare').onclick = () => {
   if(!isIOS) setTimeout(() => { if(!deferred && !h.classList.contains('show')){ h.innerHTML = '📲 Installa l\'app: menu ⋮ del browser → <b>Aggiungi a schermata Home</b> / <b>Installa app</b>.'+close; h.classList.add('show'); } }, 4000);
   h.addEventListener('click', e => { if(e.target.id==='hintX'){ e.preventDefault(); h.classList.remove('show'); LS.set('hintDone', true); } });
 })();
+
+/* ================= PRONTI A PARTIRE ================= */
+let pk = LS.get('pk', {adu:2, chi:0, dog:0, cat:0, days:7, meet1:'', meet2:'', out:'', roles:'', chan:''});
+let pkDocs = LS.get('pkdocs', {});
+const PK_WATER_ADU = 3.5, PK_WATER_CHI = 1.5, PK_FOOD_ADU = 0.6, PK_FOOD_CHI = 0.4, PK_FOOD_DOG = 0.3, PK_FOOD_CAT = 0.1;
+function savePk(){ LS.set('pk', pk); }
+function calcPk(){
+  const d = pk.days;
+  const water = Math.round((pk.adu*PK_WATER_ADU + pk.chi*PK_WATER_CHI) * d);
+  const food = Math.round((pk.adu*PK_FOOD_ADU + pk.chi*PK_FOOD_CHI) * d * 10)/10;
+  const pet = Math.round((pk.dog*PK_FOOD_DOG*3 + pk.cat*PK_FOOD_CAT*3) * d * 10)/10; // stima cane medio/gatto
+  $('#pkWater').textContent = water+' L';
+  $('#pkFood').textContent = food+' kg';
+  $('#pkPet').textContent = (pk.dog+pk.cat) ? pet+' kg' : '—';
+  $('#pkNote').textContent = 'Base: 3,5 L/giorno a persona (bere+igiene), 2 L se i bambini sono piccoli; cibo pronto o a lunga conservazione, circa 600 g/giorno a adulto.';
+}
+function renderSteppers(){ $('#svAdu').textContent=pk.adu; $('#svChi').textContent=pk.chi; $('#svDog').textContent=pk.dog; $('#svCat').textContent=pk.cat;
+  $$('#pkDays button').forEach(b => b.classList.toggle('on', +b.dataset.d===pk.days)); calcPk(); }
+$$('.stepper .sb').forEach(b => b.onclick = () => { const k=b.dataset.st; pk[k]=Math.max(0,(pk[k]||0)+ (+b.dataset.d)); savePk(); renderSteppers(); });
+$('#pkDays').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; pk.days=+b.dataset.d; savePk(); renderSteppers(); });
+
+const PK_LISTS = {
+  persona: { label:'👤 Per ogni persona', items:['Acqua e cibo per 3 giorni (porzione individuale)','Medicinali abituali + copia ricette','Cambio di vestiti e scarpe comode','Torcia e pile di scorta','Caricabatterie e powerbank','Copia documenti (carta d\'identità, tessera sanitaria)','Contanti in piccolo taglio','Fischietto per segnalare la posizione'] },
+  casa: { label:'🏠 Zaino di casa', items:['Radio a pile o manovella','Kit di primo soccorso','Coperta termica per persona','Guanti da lavoro e mascherine','Nastro adesivo telato e sacchi di plastica','Multiutensile o coltellino','Fiammiferi/accendino in contenitore stagno','Copie documenti casa (polizze, contratti, planimetria)','Elenco farmaci e allergie di ogni familiare'] },
+  veicolo: { label:'🚗 Nell\'auto', items:['Triangolo, giubbotto, cavi batteria','Acqua e snack di scorta','Coperta e guanti','Caricabatterie da auto','Mappa stradale cartacea della zona','Piccola scorta di carburante/stazioni di servizio note'] }
+};
+let pkChecks = LS.get('pkchecks', {});
+function renderPkChecklists(){
+  let done=0, tot=0;
+  $('#pkChecklists').innerHTML = Object.entries(PK_LISTS).map(([key,g]) => {
+    const n = g.items.length; const d = g.items.filter((_,i) => pkChecks[key+'.'+i]).length; done+=d; tot+=n;
+    return '<details class="pk-cat"><summary>'+g.label+' <span class="prog">'+d+'/'+n+'</span></summary>'+
+      g.items.map((t,i) => '<label class="ck"><input type="checkbox" data-pk="'+key+'.'+i+'" '+(pkChecks[key+'.'+i]?'checked':'')+'><span>'+esc(t)+'</span></label>').join('')+'</details>';
+  }).join('');
+  $('#pkProg').textContent = done+'/'+tot;
+}
+document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.pk; if(k){ pkChecks[k]=e.target.checked; LS.set('pkchecks', pkChecks); renderPkChecklists(); } });
+
+const PK_DOCS = ['Carta d\'identità / passaporto','Tessera sanitaria','Codice fiscale','Patente','Polizza assicurativa casa','Libretti di vaccinazione (anche animali)','Planimetria/atto di casa','Contratti e bollette principali (per contatti gestori)'];
+function renderDocs(){
+  $('#pkDocs').innerHTML = PK_DOCS.map((t,i) => { const ts = pkDocs[i]; const old = ts && Date.now()-ts > 180*864e5;
+    return '<div class="docrow"><span>'+esc(t)+'</span><small'+(old?' style="color:var(--yel)"':'')+'>'+(ts ? ago(ts) : 'mai fatto')+'</small><button data-doc="'+i+'">Fatto</button></div>'; }).join('');
+  const done = PK_DOCS.filter((_,i) => pkDocs[i]).length; $('#pkDocProg').textContent = done+'/'+PK_DOCS.length;
+}
+$('#pkDocs').addEventListener('click', e => { const i = e.target.dataset.doc; if(i!=null){ pkDocs[i] = Date.now(); LS.set('pkdocs', pkDocs); renderDocs(); toast('Segnato come aggiornato'); } });
+
+['#pkMeet1','#pkMeet2','#pkOut','#pkRoles','#pkChan'].forEach(sel => { const k=sel.slice(3).replace(/^./,c=>c.toLowerCase());
+  const key = {pkMeet1:'meet1',pkMeet2:'meet2',pkOut:'out',pkRoles:'roles',pkChan:'chan'}[sel.slice(1)];
+  $(sel).value = pk[key]||''; $(sel).addEventListener('input', e => { pk[key]=e.target.value; savePk(); }); });
+
+$('#pkPrint').onclick = () => {
+  const dOk = PK_DOCS.filter((_,i)=>pkDocs[i]).length, dTot = PK_DOCS.length;
+  const chkRows = Object.entries(PK_LISTS).map(([key,g]) => '<div class="pbox"><b>'+esc(g.label)+'</b><br>'+g.items.map((t,i)=>(pkChecks[key+'.'+i]?'☑':'☐')+' '+esc(t)).join('<br>')+'</div>').join('');
+  $('#pkPrintView').innerHTML = '<h2>🎒 Piano d\'emergenza familiare</h2><p class="small">Aggiornato il '+fmtTime(Date.now())+'</p>'+
+    '<div class="pbox"><b>Punto di ritrovo primario:</b> '+esc(pk.meet1||'—')+'<br><b>Punto di ritrovo secondario:</b> '+esc(pk.meet2||'—')+'<br><b>Contatto fuori zona:</b> '+esc(pk.out||'—')+'<br><b>Canale radio:</b> '+esc(pk.chan||'—')+'</div>'+
+    '<div class="pbox"><b>Chi fa cosa:</b><br>'+esc(pk.roles||'—').replace(/\n/g,'<br>')+'</div>'+
+    '<div class="pbox"><b>Scorte per '+pk.days+' giorni:</b> '+$('#pkWater').textContent+' acqua · '+$('#pkFood').textContent+' cibo'+($('#pkPet').textContent!=='—' ? ' · '+$('#pkPet').textContent+' animali' : '')+'</div>'+
+    chkRows+
+    '<div class="pbox"><b>Documenti aggiornati:</b> '+dOk+'/'+dTot+'<br>'+PK_DOCS.map((t,i)=>(pkDocs[i]?'☑':'☐')+' '+esc(t)).join('<br>')+'</div>'+
+    '<div class="pbox"><b>Numeri utili:</b><br>'+book.contacts.filter(c=>c.v).map(c=>esc(c.n)+': '+esc(c.v)).join('<br>')+'</div>';
+  setTimeout(() => window.print(), 150);
+};
+renderSteppers(); renderPkChecklists(); renderDocs();
 
 /* ================= Avvio ================= */
 renderKw(); renderChecks(); renderBook(); renderAll(); setupAuto();
